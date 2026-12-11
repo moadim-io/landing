@@ -54,13 +54,13 @@ describe("Home", () => {
     expect(prompt?.textContent.trim()).toBe("$");
   });
 
-  it("surfaces the Unix/tmux/cron-daemon runtime prerequisite next to the install command", () => {
+  it("surfaces the Unix/tmux runtime prerequisite next to the install command", () => {
     render(<Home />);
 
-    // Loops fire from the OS crontab inside a tmux session — without a
-    // Unix-like OS, tmux, and a cron daemon, `cargo install` succeeds but the
-    // daemon never actually runs a loop (#208). This caveat had no test
-    // coverage, so a future edit to the install card could drop it silently.
+    // Moadim's internal scheduler dispatches loops, then tmux launches the
+    // agent — without a Unix-like OS and tmux, `cargo install` succeeds but
+    // the daemon cannot actually run a loop. This caveat had no test coverage,
+    // so a future edit to the install card could drop it silently.
     const installLine = screen.getByText(
       `cargo install --locked ${CRATE_NAME}`,
     );
@@ -72,7 +72,17 @@ describe("Home", () => {
 
     expect(installCard.textContent).toMatch(/unix-like os/i);
     expect(installCard.textContent).toMatch(/\btmux\b/i);
-    expect(installCard.textContent).toMatch(/cron daemon/i);
+    expect(installCard.textContent).toMatch(/in-process scheduler/i);
+    expect(installCard.textContent).toMatch(/no host cron daemon is required/i);
+  });
+
+  it("does not advertise prebuilt installs that are not published yet", () => {
+    render(<Home />);
+
+    // npm has no moadim package and releases carry no binstall archives yet; restore these
+    // once both ship.
+    expect(screen.queryByText("cargo binstall moadim")).not.toBeInTheDocument();
+    expect(screen.queryByText("npm install -g moadim")).not.toBeInTheDocument();
   });
 
   it("points the GitHub and crates.io CTAs at the canonical URLs", () => {
@@ -90,11 +100,16 @@ describe("Home", () => {
   it("links the crates.io version badge at the published crate and uses the shared shadow token", () => {
     render(<Home />);
 
+    const metadata = screen.getByRole("group", {
+      name: /moadim project metadata/i,
+    });
     const badgeLink = screen.getByRole("link", {
       name: /latest published moadim release/i,
     });
 
+    expect(metadata).toContainElement(badgeLink);
     expect(badgeLink).toHaveAttribute("href", CRATE_URL);
+    expect(badgeLink.className).toContain("w-30");
     expect(badgeLink.className).toContain("shadow-brutal");
     expect(badgeLink.className).not.toMatch(/shadow-\[/);
 
@@ -105,6 +120,7 @@ describe("Home", () => {
     );
     expect(badgeImg).toHaveAttribute("alt", "moadim version on crates.io");
     expect(badgeImg).toHaveAttribute("height", "20");
+    expect(badgeImg).toHaveClass("h-5", "w-auto");
     // No `width`: shields.io badge width varies with the version string's
     // length, so a hardcoded pixel width goes stale (and distorts the
     // badge) the moment the crate version changes digit count. Letting the
@@ -121,11 +137,16 @@ describe("Home", () => {
   it("shows a live GitHub star count badge next to the Star on GitHub CTA (#162)", () => {
     render(<Home />);
 
+    const metadata = screen.getByRole("group", {
+      name: /moadim project metadata/i,
+    });
     const badgeLink = screen.getByRole("link", {
       name: /moadim github star count/i,
     });
 
+    expect(metadata).toContainElement(badgeLink);
     expect(badgeLink).toHaveAttribute("href", REPO_URL);
+    expect(badgeLink.className).toContain("w-30");
     expect(badgeLink.className).toContain("shadow-brutal");
 
     const badgeImg = badgeLink.querySelector("img");
@@ -134,6 +155,9 @@ describe("Home", () => {
       `https://img.shields.io/github/stars/${REPO_SLUG}?style=flat&label=stars`,
     );
     expect(badgeImg).toHaveAttribute("alt", "moadim GitHub star count");
+    expect(badgeImg).toHaveAttribute("height", "20");
+    expect(badgeImg).not.toHaveAttribute("width");
+    expect(badgeImg).toHaveClass("h-5", "w-auto");
   });
 
   it("renders the loop diagram panel between the CTAs and the features", () => {
@@ -194,6 +218,12 @@ describe("Home", () => {
     ).toBeInTheDocument();
   });
 
+  it("lists NanoClaw among the built-in agent options", () => {
+    render(<Home />);
+
+    expect(screen.getAllByText(/nanoclaw/i).length).toBeGreaterThan(0);
+  });
+
   it("groups the feature cards under a labelled, level-2 section heading", () => {
     // The three card titles are demoted to <h3> precisely so a <h2> can sit
     // above them in the outline (hero <h1> -> section <h2> -> card <h3>)
@@ -224,7 +254,7 @@ describe("Home", () => {
         "mindstudio",
         "https://www.mindstudio.ai/blog/what-is-loop-engineering-ai-coding-agents",
       ],
-      ["shaam", "https://shaam.blog/articles/loop-engineering-ai-agents"],
+      ["eesel ai", "https://www.eesel.ai/blog/loop-engineering"],
       [
         "explainx.ai",
         "https://explainx.ai/blog/what-is-loop-engineering-ai-agents-2026",
@@ -247,11 +277,9 @@ describe("Home", () => {
 });
 
 describe("FAQ section", () => {
-  // The built-in Claude agent silently no-ops a run if python3 isn't on
-  // PATH (see the daemon README's "Built-in claude agent prerequisites") —
-  // easy to miss since nothing in the hero/install card mentions it. Assert
-  // the FAQ answer actually says so, so a future copy edit can't silently
-  // drop the one on-page place this trap is documented.
+  // The built-in Claude agent needs python3 to pre-seed its unattended
+  // workbench state. Keep that prerequisite on-page so it remains visible
+  // before a visitor creates their first Claude routine.
   it("flags the built-in Claude agent's python3 prerequisite", () => {
     render(<Home />);
 

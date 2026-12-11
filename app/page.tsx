@@ -7,12 +7,12 @@ const features = [
   {
     tag: "01",
     title: "A loop runs an agent",
-    body: "A loop pairs a prompt, a schedule, and an agent — Claude, Codex, Hermes, or Pi. Each tick launches it in a fresh, isolated workbench, kills hung runs, and reaps the session when it's done.",
+    body: "A loop pairs a prompt, a schedule, and an agent — Claude, Codex, Hermes, NanoClaw, or Pi. Each tick launches it in a fresh, isolated workbench, kills hung runs, and reaps the session when it's done.",
   },
   {
     tag: "02",
     title: "Runs locally, survives reboot",
-    body: "Loops fire from your own OS crontab — no hidden queue, no cloud. Run moadim install to register a launchd / systemd service so the daemon keeps running across logins and reboots.",
+    body: "Loops fire from Moadim's portable in-process scheduler — no hidden queue, no cloud. Run moadim install to register a launchd / systemd service so the daemon keeps running across logins and reboots.",
   },
   {
     tag: "03",
@@ -34,9 +34,9 @@ const loopEngineeringReads = [
     href: "https://www.mindstudio.ai/blog/what-is-loop-engineering-ai-coding-agents",
   },
   {
-    source: "Shaam",
-    title: "Why the Best AI Agents in 2026 Are Built as Loops, Not Prompts",
-    href: "https://shaam.blog/articles/loop-engineering-ai-agents",
+    source: "eesel AI",
+    title: "Loop engineering: the skill that quietly replaced prompt engineering",
+    href: "https://www.eesel.ai/blog/loop-engineering",
   },
   {
     source: "explainx.ai",
@@ -54,21 +54,18 @@ const faqs = [
   },
   {
     q: "Is it self-hosted or a cloud service?",
-    a: "It runs entirely on your own machine. Loops fire from your OS crontab — no hidden queue, no cloud, no sign-up. Run moadim install to register a launchd (macOS) or systemd (Linux) service so the daemon survives logins and reboots.",
+    a: "It runs entirely on your own machine. Loops fire from Moadim's portable in-process scheduler — no hidden queue, no cloud, no sign-up. Run moadim install to register a launchd (macOS) or systemd (Linux) service so the daemon survives logins and reboots.",
   },
   {
     q: "Which agents does it support?",
-    // The built-in Claude agent's python3 requirement is easy to miss: the
-    // daemon's own README documents it as a silent-failure trap (setup step
-    // no-ops without an error if python3 isn't on PATH) surfaced only via a
-    // startup log line and GET /api/v1/health's dependencies.python3 flag —
-    // this on-page answer says so up front instead of leaving visitors to
-    // debug a routine that never runs.
-    a: "Claude, Codex, Hermes, and Pi today. Each loop names the agent it runs, and Moadim launches it for you on every tick. The built-in Claude agent additionally needs python3 on your PATH — its unattended setup step uses it to pre-seed trust and MCP-approval state, and without it Claude runs silently no-op.",
+    // Claude's setup needs python3 to pre-seed its unattended workbench state.
+    // The daemon now surfaces a missing dependency in startup logs, /health,
+    // and the UI, but say it here before an operator reaches that failure.
+    a: "Built-in agents include Claude, Codex, Hermes, NanoClaw, and Pi. Each loop names the agent it runs; NanoClaw queues a one-shot task in its configured agent group, while the others run in Moadim's isolated workbench. The built-in Claude agent additionally needs python3 on your PATH to pre-seed unattended trust and MCP-approval state.",
   },
   {
     q: "Which operating systems are supported?",
-    a: "macOS and Linux. Loops are scheduled through the OS crontab and run inside tmux; running moadim install registers a launchd (macOS) or systemd (Linux) service that keeps the daemon alive across reboots. Both crontab and tmux need to be on your PATH, or the install succeeds but nothing runs.",
+    a: "macOS and Linux. Moadim schedules loops inside its daemon and runs agents inside tmux; running moadim install registers a launchd (macOS) or systemd (Linux) service that keeps the daemon alive across reboots. tmux needs to be on your PATH, but no host cron daemon is required.",
   },
   {
     q: "How is each run isolated?",
@@ -144,12 +141,51 @@ export default function Home() {
           <p className="mt-6 max-w-2xl text-lg font-medium leading-7 sm:text-xl">
             Moadim is a loop engine for AI agents. Define a loop — a prompt, a
             schedule, an agent — and it runs Claude, Codex, Hermes, or Pi
-            against your repo on every tick, in an isolated workbench, with a watchdog on
-            every run. Loop engineering, not prompting by hand.
+            against your repo on every tick, or queues a NanoClaw task, in an
+            isolated workbench with a watchdog on every run. Loop engineering, not prompting by hand.
           </p>
+          <div
+            className="mt-6 flex flex-wrap items-center gap-2"
+            role="group"
+            aria-label="Moadim project metadata"
+          >
+            <ExternalLink
+              className="flex w-30 items-center justify-center border-2 border-black bg-white p-1 shadow-brutal"
+              href={REPO_URL}
+              aria-label="moadim GitHub star count"
+            >
+              {/* Live star count as social proof in the hero, separate from the
+                  install path below. It renders at request time (no build-time
+                  fetch, token, or client JS) so it stays current between static
+                  site deployments. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                className="h-5 w-auto"
+                src={`https://img.shields.io/github/stars/${REPO_SLUG}?style=flat&label=stars`}
+                alt="moadim GitHub star count"
+                height={20}
+              />
+            </ExternalLink>
+            <ExternalLink
+              className="flex w-30 items-center justify-center border-2 border-black bg-white p-1 shadow-brutal"
+              href={CRATE_URL}
+              aria-label="Latest published moadim release"
+            >
+              {/* A live crates.io version badge keeps release metadata current
+                  without making the static build depend on crates.io. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                className="h-5 w-auto"
+                src={`https://img.shields.io/crates/v/${CRATE_NAME}.svg?label=version`}
+                alt="moadim version on crates.io"
+                height={20}
+                fetchPriority="low"
+              />
+            </ExternalLink>
+          </div>
         </header>
 
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-stretch">
+        <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-stretch">
           <div className="flex flex-1 flex-col gap-2 border-4 border-black bg-black p-5 shadow-brutal">
             <span className="text-xs font-bold uppercase tracking-[0.2em] text-accent">
               Install
@@ -182,10 +218,9 @@ export default function Home() {
                 http://localhost:5784/
               </code>
               . Requires a Unix-like OS with{" "}
-              <code className="font-mono text-accent">tmux</code> and a cron
-              daemon (cron / launchd / systemd) — loops fire from your OS crontab
-              inside a tmux session, so without them the install succeeds but
-              nothing runs.
+              <code className="font-mono text-accent">tmux</code> — Moadim's
+              portable in-process scheduler dispatches loops, then launches each
+              agent inside a tmux session. No host cron daemon is required.
             </p>
           </div>
           <ExternalLink
@@ -199,74 +234,12 @@ export default function Home() {
             Star on GitHub
           </ExternalLink>
           <ExternalLink
-            className="flex items-center justify-center border-4 border-black bg-white p-2 shadow-brutal"
-            href={REPO_URL}
-            aria-label="moadim GitHub star count"
-          >
-            {/* Live star count as social proof next to the "Star on GitHub" CTA
-                (#162) — a shields.io badge, same deliberate exception as the
-                crates.io version badge below: it renders the current count at
-                request time (no build-time fetch, no token, no client JS, and
-                it can't go stale between deploys the way a build-time-baked
-                count would), and next/image needs a configured remote loader
-                for arbitrary external hosts, which isn't worth wiring up for
-                one badge image. See #183 for the identical precedent. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={`https://img.shields.io/github/stars/${REPO_SLUG}?style=flat&label=stars`}
-              alt="moadim GitHub star count"
-              width={104}
-              height={20}
-            />
-          </ExternalLink>
-          <ExternalLink
             className={`${ctaButton} gap-2 bg-white`}
             href={CRATE_URL}
             aria-label="crates.io"
           >
             crates.io
             <span aria-hidden="true">↗</span>
-          </ExternalLink>
-          <ExternalLink
-            className="flex items-center justify-center border-4 border-black bg-white p-2 shadow-brutal"
-            href={CRATE_URL}
-            aria-label="Latest published moadim release"
-          >
-            {/* A static shields.io badge — it renders the current crates.io
-                version at request time, so it never needs a build-time fetch
-                (and never breaks the build if crates.io is unreachable at
-                build time). next/image needs a configured remote loader for
-                arbitrary external hosts, which isn't worth wiring up for one
-                badge image, so this is a deliberate exception to the
-                next/no-img-element rule. See #183.
-
-                `fetchPriority="low"` opts this <img> out of React DOM's
-                automatic image preloading (any eager <img> without it gets a
-                `<link rel="preload" as="image" fetchpriority="high">` hoisted
-                into <head> - see react-dom's `pushImg` in
-                react-dom-server.edge.development.js). That auto-preload spends
-                the page's earliest, highest-priority network slot on a
-                decorative third-party (img.shields.io) badge - a fresh
-                DNS+TLS negotiation racing the self-hosted Geist fonts and
-                critical CSS for bandwidth - for an image that isn't the LCP
-                candidate (the hero heading text is). Marking it low-priority
-                keeps it eager (no loading="lazy" layout-shift risk, since it's
-                in the initial viewport) while telling the browser/React it
-                can wait behind what actually matters for first paint. */}
-            {/* No `width` attribute: shields.io badges are variable-width
-                (the rendered width depends on the version string's length,
-                currently 96px for "v1.3.0" but it drifts with every crate
-                release), so a hardcoded pixel width goes stale and distorts
-                the badge's aspect ratio. Only `height` is fixed — the
-                browser derives width from the image's natural aspect ratio,
-                which stays correct regardless of version-string length. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={`https://img.shields.io/crates/v/${CRATE_NAME}.svg?label=version`}
-              alt="moadim version on crates.io"
-              height={20}
-              fetchPriority="low"
-            />
           </ExternalLink>
         </div>
 
@@ -286,39 +259,41 @@ export default function Home() {
             daemon's own README (#67). Both snippets are verified against the
             daemon's real surface: `GET /api/v1/routines` (src/commands.rs) and the
             `list_routines` MCP tool (src/routes/mcp.rs). */}
-        <section className={panel} aria-labelledby="quickstart-heading">
+        <section className={`${panel} overflow-hidden`} aria-labelledby="quickstart-heading">
           <h2
             id="quickstart-heading"
             className="border-b-4 border-black bg-black px-6 py-3 text-sm font-black uppercase tracking-[0.2em] text-accent"
           >
             Quickstart
           </h2>
-          <div className="grid gap-0 sm:grid-cols-2">
-            <div className="flex flex-col gap-2 border-b-4 border-black p-6 sm:border-b-0 sm:border-r-4">
+          <div className="grid min-w-0 gap-0 sm:grid-cols-2">
+            <div className="flex min-w-0 flex-col gap-2 border-b-4 border-black p-6 sm:border-b-0 sm:border-r-4">
               <span className="text-xs font-bold uppercase tracking-[0.2em] text-black/70">
                 REST — list loops
               </span>
-              <pre className="overflow-x-auto rounded border-2 border-black bg-black p-3 font-mono text-sm text-white">
-                <code>
+              <pre className="max-w-full overflow-x-auto rounded border-2 border-black bg-black p-3 font-mono text-sm text-white">
+                <code className="whitespace-pre-wrap break-all sm:whitespace-pre sm:break-normal">
                   <span aria-hidden="true" className="select-none text-accent">
                     ${" "}
                   </span>
                   curl http://localhost:5784/api/v1/routines
                 </code>
               </pre>
-              <p className="text-sm font-medium leading-6">
+              <p className="break-words text-sm font-medium leading-6">
                 Every loop is also a documented HTTP endpoint, with an OpenAPI
                 schema and Swagger UI baked into the daemon.
               </p>
             </div>
-            <div className="flex flex-col gap-2 p-6">
+            <div className="flex min-w-0 flex-col gap-2 p-6">
               <span className="text-xs font-bold uppercase tracking-[0.2em] text-black/70">
                 MCP — list loops
               </span>
-              <pre className="overflow-x-auto rounded border-2 border-black bg-black p-3 font-mono text-sm text-white">
-                <code>{`{ "name": "list_routines", "arguments": {} }`}</code>
+              <pre className="max-w-full overflow-x-auto rounded border-2 border-black bg-black p-3 font-mono text-sm text-white">
+                <code className="whitespace-pre-wrap break-all sm:whitespace-pre sm:break-normal">
+                  {`{ "name": "list_routines", "arguments": {} }`}
+                </code>
               </pre>
-              <p className="text-sm font-medium leading-6">
+              <p className="break-words text-sm font-medium leading-6">
                 The same call as an MCP tool, for any MCP-compatible agent
                 connected to <code className="font-mono">/mcp</code>.
               </p>
@@ -346,7 +321,7 @@ export default function Home() {
               "redundant" role since <ul> already implies it per the ARIA
               spec — that mapping is correct, WebKit's actual behavior isn't,
               so the rule is disabled for this one, deliberate case. */}
-          {/* eslint-disable-next-line jsx-a11y/no-redundant-roles */}
+          {/* eslint-disable-next-line jsx-a11y-x/no-redundant-roles */}
           <ul className={`${panel} grid gap-0 sm:grid-cols-3`} role="list">
             {features.map((feature, index) => (
               <li
@@ -381,7 +356,7 @@ export default function Home() {
           </h2>
           {/* See the "Features" <ul> above for why `role="list"` (and the
               matching lint disable) is needed. */}
-          {/* eslint-disable-next-line jsx-a11y/no-redundant-roles */}
+          {/* eslint-disable-next-line jsx-a11y-x/no-redundant-roles */}
           <ul className="flex flex-col" role="list">
             {loopEngineeringReads.map((read, index) => (
               <li
