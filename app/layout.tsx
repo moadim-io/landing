@@ -149,11 +149,11 @@ const softwareApplication = {
   name: "Moadim",
   url: SITE_URL,
   applicationCategory: "DeveloperApplication",
-  // macOS and Linux only: loops fire from the OS crontab inside a tmux
-  // session and are kept alive by launchd / systemd — all Unix-only. The
-  // hero install card ("Unix-like OS with tmux and a cron daemon") and the
-  // FAQ ("macOS and Linux") say the same; advertising Windows here would let
-  // search engines surface the app for an unsupported platform.
+  // macOS and Linux only: Moadim's portable in-process scheduler dispatches
+  // loops and tmux launches agents, while launchd / systemd keep the daemon
+  // alive — all Unix-only. The hero install card and FAQ say the same;
+  // advertising Windows here would let search engines surface the app for an
+  // unsupported platform.
   operatingSystem: "macOS, Linux",
   description: SITE_DESCRIPTION,
   sameAs: [REPO_URL, CRATE_URL],
@@ -227,7 +227,7 @@ export default function RootLayout({
                   spec — that mapping is correct, WebKit's actual behavior
                   isn't, so the rule is disabled for this one, deliberate
                   case. */}
-              {/* eslint-disable-next-line jsx-a11y/no-redundant-roles */}
+              {/* eslint-disable-next-line jsx-a11y-x/no-redundant-roles */}
               <ul className="flex items-center gap-6" role="list">
                 <li>
                   <ExternalLink
@@ -264,7 +264,7 @@ export default function RootLayout({
             <p className="text-sm font-medium">© 2026 Moadim</p>
             {/* Same Safari/VoiceOver `role="list"` restoration as the nav
                 `<ul>` above — see the comment there for why. */}
-            {/* eslint-disable-next-line jsx-a11y/no-redundant-roles */}
+            {/* eslint-disable-next-line jsx-a11y-x/no-redundant-roles */}
             <ul className="flex items-center gap-6" role="list">
               <li>
                 <ExternalLink
